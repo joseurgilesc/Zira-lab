@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Zira Lab · Panel de producción</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#173f34;font:16px/1.5 system-ui,sans-serif}main{width:min(1080px,92%);margin:auto;padding-bottom:72px}
+header,nav,.row,article,a{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:22px 0}header b{font-size:23px;letter-spacing:-1px}header span{color:#657365;font-size:13px}
+.hero{background:#113f33;color:#fff;border-radius:25px;position:relative;padding:clamp(22px,4vw,46px);overflow:hidden}
+svg{position:absolute;right:-32px;top:-20px;width:43%;height:260px;opacity:.77}h1,h2,p{margin:0}h1{font:normal clamp(35px,5vw,61px)/1.1 Georgia;letter-spacing:-.04em;margin:9px 0 27px;position:relative}small{color:#c6eaa1;letter-spacing:.15em;font-weight:bold;font-size:11px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;position:relative}article{align-items:start;flex-direction:column;background:white;border-radius:17px;padding:20px;gap:6px;overflow-wrap:anywhere}article span{font-size:14px}strong{font-size:30px;letter-spacing:-.04em}strong.pending{font-size:17px;font-weight:500;opacity:.8}.hero article{background:#ffffff14;backdrop-filter:blur(14px);border:1px solid #ffffff26}.hero article:first-child{background:#d7ef9d;color:#173f34}
+nav{margin:22px 0 12px;border-bottom:1px solid #d3dbcf;justify-content:start;gap:22px}
+button,a{color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}button{padding:12px 0;border:0;background:none;border-bottom:3px solid transparent;color:#5d6a62}button[aria-pressed=true]{border-color:#235f46;color:#164131}a{background:white;border-radius:13px;padding:16px 18px;font-size:15px}a:after{content:"↗";color:#557660}a:hover{background:#e1efcf}h2{margin:24px 0 13px;font-size:21px;letter-spacing:-.03em}p{max-width:65ch;color:#54675d;font-size:14px;margin:16px 0}.hero p{color:#eff6df;position:relative;max-width:38ch}.hero a{display:inline-flex;color:#153f32;position:relative}
+.row a{background:transparent;padding:10px 0;font-size:14px}.row p{flex:1}details{margin-top:18px}summary{cursor:pointer;font-weight:600;padding:12px 0}input{padding:13px;width:100%;max-width:420px;border:1px solid #aca;border-radius:8px;font-size:16px}
+@media(max-width:730px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.hero .grid>:first-child{grid-column:span 2}.hero{padding:18px}.hero article,article,a{padding:14px}svg{opacity:.32;width:53%}h1{max-width:12ch}nav{gap:0;justify-content:space-between}button{font-size:14px}.row{flex-wrap:wrap;gap:4px}.row p{flex:auto;margin-bottom:0}article span{font-size:13px}strong.pending{font-size:15px}a{font-size:14px}.grid.links{grid-template-columns:1fr}header span{font-size:12px}}
+@media(max-width:370px){nav{display:grid;grid-template-columns:1fr 1fr}.hero .grid{grid-template-columns:1fr}.hero .grid>:first-child{grid-column:auto}}
+</style>
+<main><header><b>◒ &nbsp;zira lab</b><span>Laboratorio in vitro</span></header>
+<section class="hero"><svg aria-hidden="true" viewBox="0 0 400 250" fill="none" stroke="#bde49b"><defs><g id="leaf"><path d="M0 0Q-44 -86 40 -165Q108 -47 0 0M0 0L40 -165M5 -20L-13 -65M10 -40L43 -61M15 -60L-9 -98M20 -80L55 -104M25 -100L10 -124M30 -120L50 -137"/></g></defs><circle cx="248" cy="139" r="124" opacity=".4"/><circle cx="248" cy="139" r="106" opacity=".4"/><g transform="translate(233 228)"><use href="#leaf" transform="rotate(-65)"/><use href="#leaf" transform="rotate(-13) scale(1.23)"/><use href="#leaf" transform="rotate(39)"/></g></svg>
+<small>PRODUCCIÓN VEGETAL</small><h1>Plantas y protocolos</h1><div id="top"></div></section>
+<div id="status" class="row"></div><nav hidden></nav><section id="body"></section></main>
+<script>
+const $=s=>document.querySelector(s), add=(p,t,x='',c='')=>{const n=document.createElement(t);n.textContent=x;n.className=c;p.append(n);return n};
+const params=new URLSearchParams(location.hash.slice(1)), ids=(params.get('z')||'').split('.'),v=(params.get('v')||'').split('|');
+if(location.hash)history.replaceState(null,'',location.pathname);
+const valid=x=>/^[a-zA-Z0-9_-]{20,90}$/.test(x);
+const sheet=(id,g,r='')=>'https://docs.google.com/spreadsheets/d/'+id+'/edit?gid='+g+'#gid='+g+(r?'&range='+r:'');
+const link=(p,t,url)=>{let a=add(p,'a',t);a.href=url;a.rel='noopener noreferrer';a.target='_blank';return a};
+const body=$('#body'),hero=$('#top'),nav=$('nav');
+function cards(p,items){
+ const grid=add(p,'div','','grid');
+ for(const [i,t] of items){let el=add(grid,'article'),value=v[i]||'Sin confirmar';add(el,'span',t);add(el,'strong',value,value.length>9?'pending':'')}
+}
+function links(title,items){add(body,'h2',title);const grid=add(body,'div','','grid links');for(const [t,i,g,r] of items)link(grid,t,i===3?'https://drive.google.com/drive/folders/'+ids[3]:sheet(ids[i],g,r))}
+const pages={
+Inicio(){
+ add(body,'h2','Existencias');cards(body,[[3,'Frascos activos'],[4,'Explantes'],[5,'En aclimatación'],[6,'Comercializables'],[7,'Variedades activas'],[2,'Protocolos en investigación']]);
+ links('Registro rápido',[['Actualizar existencias',1,31],['Revisar protocolos',1,32],['Registrar resultados',1,33]]);
+ add(body,'h2','Resultados · '+v[19]);cards(body,[[8,'Plantas terminadas'],[9,'Bajas'],[10,'Contaminación'],[11,'Viabilidad'],[12,'Multiplicación'],[13,'Supervivencia']])},
+Protocolos(){
+ add(body,'h2','Estado de las fichas');cards(body,[[1,'Validados'],[2,'En investigación'],[18,'Por verificar']]);
+ links('Seguimiento',[['Matriz de protocolos',1,32],['Etapas por variedad',0,43],['Historial de especies',1,0],['Guía de registro',1,34],['Evolución mensual',0,42],['Archivos del laboratorio',3]])},
+Ensayos(){
+ links('Registro de ensayos',[['Agenda de controles',2,0],['Ficha inicial FL-AUT',2,181226,'B2:B10'],['Origen y evidencias',2,1],['Vidrio',2,2,'A1:H16'],['Plástico',2,2,'A17:H32'],['Ensayo M',2,171226],['Validar cierre',2,3],['Resumen',2,261220]]);
+ add(body,'h2','Abrir por fecha');
+ ['18/12','21/12','23/12','04/01','07/01','08/01'].forEach((date,i)=>{const d=add(body,'details');add(d,'summary',date);let grid=add(d,'div','','grid links'),c='CDEFGH'[i],m='DEFGH'[i];link(grid,'Vidrio',sheet(ids[2],2,c+'2:'+c+'16'));link(grid,'Plástico',sheet(ids[2],2,c+'18:'+c+'32'));if(m)link(grid,'Ensayo M',sheet(ids[2],171226,m+'2:'+m+'31'))})},
+Agenda(){
+ add(body,'h2','Actividad del equipo');cards(body,[[15,'Cumplimiento semanal'],[16,'Tareas vencidas'],[14,'Ensayos activos']]);links('Organización',[['Próximos siete días',0,13],['Tareas vencidas',0,7],['Avisos',0,14],['Equipo',0,1],['Insumos',0,2],['Equipos',0,3],['Panel completo',0,0],['Carpeta del laboratorio',3]])}
+};
+if(ids.length===4&&ids.every(valid)&&v.length===20){
+ hero.className='';cards(hero,[[0,'Plantas in vitro'],[1,'Protocolos validados'],[17,'Fichas de protocolos']]);
+ add($('#status'),'p','Resumen de Sheets al abrir el enlace. Para actualizar, vuelve a abrirlo desde Web Zira.');
+ link($('#status'),'Actualizar desde Sheets',sheet(ids[0],201226,'A2'));
+ nav.hidden=false;
+ for(const name of Object.keys(pages)){let b=add(nav,'button',name);b.onclick=()=>{for(const x of nav.children)x.setAttribute('aria-pressed',String(x===b));body.replaceChildren();pages[name]()}}
+ nav.firstChild.click()
+}else{
+ nav.remove();add(hero,'p','Abre el panel desde la pestaña Web Zira de Google Sheets para consultar los indicadores del laboratorio.');
+ add(body,'h2','Acceso del equipo');add(body,'p','En «Zira Lab · Panel automático y agenda», pulsa «Abrir panel actualizado». Si tienes el enlace de esa hoja, pégalo aquí para ir a la pestaña de acceso.');
+ const input=add(body,'input');input.placeholder='Enlace del panel de Google Sheets';input.setAttribute('aria-label',input.placeholder);
+ const go=add(body,'div');input.oninput=()=>{go.replaceChildren();let id=input.value.trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/)?.[1];if(valid(id))link(go,'Ir a Web Zira',sheet(id,201226,'A2'));else if(input.value)add(go,'p','Revisa el enlace de Google Sheets.')};
+}
+</script></html>
