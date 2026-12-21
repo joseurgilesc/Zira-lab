@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://accounts.google.com; script-src 'unsafe-inline' https://accounts.google.com/gsi/client; connect-src https://sheets.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://accounts.google.com; script-src 'unsafe-inline' https://accounts.google.com/gsi/; connect-src https://sheets.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; base-uri 'none'; form-action 'none'">
 <title>Zira Lab · Panel de producción</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#173f34;font:16px/1.5 system-ui,sans-serif}main{width:min(1080px,92%);margin:auto;padding-bottom:72px}
@@ -52,7 +52,7 @@ Agenda(){
 };
 
 // Only the public Google web client identifier belongs in this file.
-const clientId='';
+const clientId='572408359514-8tt1851nbvcfme6eojams3elgkojigt4.apps.googleusercontent.com';
 const scope='https://www.googleapis.com/auth/spreadsheets.readonly';
 const statusBar=$('#status');
 const usable=()=>ids.length===4&&ids.every(valid)&&v.length===20;
@@ -66,6 +66,7 @@ const action=(p,t,fn)=>{const b=add(p,'button',t,'action');b.onclick=fn;return b
 function message(t){const n=$('#notice');if(n)n.textContent=t}
 function connect(){
  if(!clientId){message('La conexión de Google Cloud está pendiente. Usa el acceso desde Sheets.');return}
+ if(loading)return;
  if(!window.google?.accounts?.oauth2){message('No se pudo cargar el acceso de Google. Recarga la página.');return}
  const current=++generation;
  client=google.accounts.oauth2.initTokenClient({
@@ -149,5 +150,5 @@ function landing(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&access)refresh()});
 window.addEventListener('pagehide',()=>{if(access)disconnect()});
 if(usable())render();else landing();
-if(clientId){const sdk=add(document.head,'script');sdk.src='https://accounts.google.com/gsi/client';sdk.async=true}
+if(clientId){const sdk=document.createElement("script");sdk.onerror=()=>message("Google no pudo cargar. Revisa los bloqueadores del navegador y recarga la página.");sdk.src='https://accounts.google.com/gsi/client';sdk.async=true;document.head.append(sdk)}
 </script></html>
