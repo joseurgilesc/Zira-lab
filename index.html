@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://accounts.google.com; script-src 'unsafe-inline' https://accounts.google.com/gsi/client; connect-src https://sheets.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; base-uri 'none'; form-action 'none'">
 <title>Zira Lab · Panel de producción</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#173f34;font:16px/1.5 system-ui,sans-serif}main{width:min(1080px,92%);margin:auto;padding-bottom:72px}
@@ -15,6 +15,7 @@ button,a{color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decorati
 .row a{background:transparent;padding:10px 0;font-size:14px}.row p{flex:1}details{margin-top:18px}summary{cursor:pointer;font-weight:600;padding:12px 0}input{padding:13px;width:100%;max-width:420px;border:1px solid #aca;border-radius:8px;font-size:16px}
 @media(max-width:730px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.hero .grid>:first-child{grid-column:span 2}.hero{padding:18px}.hero article,article,a{padding:14px}svg{opacity:.32;width:53%}h1{max-width:12ch}nav{gap:0;justify-content:space-between}button{font-size:14px}.row{flex-wrap:wrap;gap:4px}.row p{flex:auto;margin-bottom:0}article span{font-size:13px}strong.pending{font-size:15px}a{font-size:14px}.grid.links{grid-template-columns:1fr}header span{font-size:12px}}
 @media(max-width:370px){nav{display:grid;grid-template-columns:1fr 1fr}.hero .grid{grid-template-columns:1fr}.hero .grid>:first-child{grid-column:auto}}
+[hidden]{display:none!important}.action{background:#174637;color:white;padding:12px 18px;border-radius:14px;min-height:46px;border:0}.action:disabled{opacity:.6}#status{flex-wrap:wrap}#status p{min-width:190px}#status button{font-size:14px}button:focus-visible{outline:3px solid #c79131}#notice{color:#844728}
 </style>
 <main><header><b>◒ &nbsp;zira lab</b><span>Laboratorio in vitro</span></header>
 <section class="hero"><svg aria-hidden="true" viewBox="0 0 400 250" fill="none" stroke="#bde49b"><defs><g id="leaf"><path d="M0 0Q-44 -86 40 -165Q108 -47 0 0M0 0L40 -165M5 -20L-13 -65M10 -40L43 -61M15 -60L-9 -98M20 -80L55 -104M25 -100L10 -124M30 -120L50 -137"/></g></defs><circle cx="248" cy="139" r="124" opacity=".4"/><circle cx="248" cy="139" r="106" opacity=".4"/><g transform="translate(233 228)"><use href="#leaf" transform="rotate(-65)"/><use href="#leaf" transform="rotate(-13) scale(1.23)"/><use href="#leaf" transform="rotate(39)"/></g></svg>
@@ -22,7 +23,8 @@ button,a{color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decorati
 <div id="status" class="row"></div><nav hidden></nav><section id="body"></section></main>
 <script>
 const $=s=>document.querySelector(s), add=(p,t,x='',c='')=>{const n=document.createElement(t);n.textContent=x;n.className=c;p.append(n);return n};
-const params=new URLSearchParams(location.hash.slice(1)), ids=(params.get('z')||'').split('.'),v=(params.get('v')||'').split('|');
+const params=new URLSearchParams(location.hash.slice(1));
+let ids=(params.get('z')||'').split('.'),v=(params.get('v')||'').split('|');
 if(location.hash)history.replaceState(null,'',location.pathname);
 const valid=x=>/^[a-zA-Z0-9_-]{20,90}$/.test(x);
 const sheet=(id,g,r='')=>'https://docs.google.com/spreadsheets/d/'+id+'/edit?gid='+g+'#gid='+g+(r?'&range='+r:'');
@@ -48,17 +50,104 @@ Ensayos(){
 Agenda(){
  add(body,'h2','Actividad del equipo');cards(body,[[15,'Cumplimiento semanal'],[16,'Tareas vencidas'],[14,'Ensayos activos']]);links('Organización',[['Próximos siete días',0,13],['Tareas vencidas',0,7],['Avisos',0,14],['Equipo',0,1],['Insumos',0,2],['Equipos',0,3],['Panel completo',0,0],['Carpeta del laboratorio',3]])}
 };
-if(ids.length===4&&ids.every(valid)&&v.length===20){
- hero.className='';cards(hero,[[0,'Plantas in vitro'],[1,'Protocolos validados'],[17,'Fichas de protocolos']]);
- add($('#status'),'p','Resumen de Sheets al abrir el enlace. Para actualizar, vuelve a abrirlo desde Web Zira.');
- link($('#status'),'Actualizar desde Sheets',sheet(ids[0],201226,'A2'));
- nav.hidden=false;
- for(const name of Object.keys(pages)){let b=add(nav,'button',name);b.onclick=()=>{for(const x of nav.children)x.setAttribute('aria-pressed',String(x===b));body.replaceChildren();pages[name]()}}
- nav.firstChild.click()
-}else{
- nav.remove();add(hero,'p','Abre el panel desde la pestaña Web Zira de Google Sheets para consultar los indicadores del laboratorio.');
- add(body,'h2','Acceso del equipo');add(body,'p','En «Zira Lab · Panel automático y agenda», pulsa «Abrir panel actualizado». Si tienes el enlace de esa hoja, pégalo aquí para ir a la pestaña de acceso.');
- const input=add(body,'input');input.placeholder='Enlace del panel de Google Sheets';input.setAttribute('aria-label',input.placeholder);
- const go=add(body,'div');input.oninput=()=>{go.replaceChildren();let id=input.value.trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/)?.[1];if(valid(id))link(go,'Ir a Web Zira',sheet(id,201226,'A2'));else if(input.value)add(go,'p','Revisa el enlace de Google Sheets.')};
+
+// Only the public Google web client identifier belongs in this file.
+const clientId='';
+const scope='https://www.googleapis.com/auth/spreadsheets.readonly';
+const statusBar=$('#status');
+const usable=()=>ids.length===4&&ids.every(valid)&&v.length===20;
+let panel=params.get('panel')||(usable()?ids[0]:'');
+try{
+ if(!panel)panel=localStorage.getItem('ziraLab.panel')||'';
+ if(valid(panel))localStorage.setItem('ziraLab.panel',panel)
+}catch{}
+let selected='Inicio', access='', expires=0, loading=false, generation=0, last='', timer, client;
+const action=(p,t,fn)=>{const b=add(p,'button',t,'action');b.onclick=fn;return b};
+function message(t){const n=$('#notice');if(n)n.textContent=t}
+function connect(){
+ if(!clientId){message('La conexión de Google Cloud está pendiente. Usa el acceso desde Sheets.');return}
+ if(!window.google?.accounts?.oauth2){message('No se pudo cargar el acceso de Google. Recarga la página.');return}
+ const current=++generation;
+ client=google.accounts.oauth2.initTokenClient({
+  client_id:clientId,scope,include_granted_scopes:false,
+  callback:r=>{
+   if(current!==generation)return;
+   if(r.error||!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,scope)){message('Falta el permiso de lectura. Puedes volver a intentarlo.');return}
+   access=r.access_token;expires=Date.now()+Number(r.expires_in)*1000;
+   refresh()
+  },error_callback:()=>message('Acceso interrumpido. Permite la ventana de Google y vuelve a intentar.')
+ });
+ client.requestAccessToken({prompt:''})
 }
+function disconnect(msg=''){
+ generation++;access='';expires=0;loading=false;clearInterval(timer);ids=[];v=[];last='';selected='Inicio';params.delete('v');params.delete('z');landing();message(msg)
+}
+async function refresh(){
+ if(loading||!access)return;
+ if(Date.now()>=expires)return disconnect('La sesión venció. Vuelve a conectar Google.');
+ const current=generation;loading=true;message('Consultando Sheets…');
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+ try{
+  const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+panel+'/values/%27Web%20Zira%27!A8',{
+   headers:{Authorization:'Bearer '+access},cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal
+  });
+  if(current!==generation)return;
+  if(r.status===401)return disconnect('La sesión venció. Vuelve a conectar Google.');
+  if([403,404].includes(r.status))return disconnect('Revisa el acceso de tu cuenta al panel y la activación de Google Sheets API.');
+  if(!r.ok)throw Error();
+  const value=(await r.json()).values?.[0]?.[0];
+  if(current!==generation)return;
+  const u=new URL(value),q=new URLSearchParams(u.hash.slice(1)),keys=(q.get('z')||'').split('.'),values=(q.get('v')||'').split('|');
+  if(u.origin!==location.origin||u.pathname!='/Zira-lab/'||keys.length!==4||!keys.every(valid)||keys[0]!==panel||values.length!==20)throw Error();
+  const changed=!last||JSON.stringify([ids,v])!==JSON.stringify([keys,values]);
+  ids=keys;v=values;last=new Date().toLocaleTimeString('es-EC',{timeZone:'America/Guayaquil'});
+  if(changed)render();else message(stamp());
+  clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)refresh()},60000)
+ }catch{
+  if(current===generation)message(last?'Sin conexión. Última lectura a las '+last+'. Se reintentará en un minuto.':'No se pudo leer Web Zira. Revisa la conexión y vuelve a intentar.')
+ }finally{clearTimeout(timeout);if(current===generation)loading=false}
+}
+function stamp(){return 'Leído a las '+last+' · Ecuador · Cada minuto'}
+function reset(){
+ for(const el of [hero,statusBar,nav,body])el.replaceChildren();
+ const n=add(statusBar,'p');n.id='notice';n.setAttribute('role','status')
+}
+function render(){
+ const open=[...body.querySelectorAll('details[open]')].map(d=>d.firstChild.textContent);
+ reset();cards(hero,[[0,'Plantas in vitro'],[1,'Protocolos validados'],[17,'Fichas de protocolos']]);
+ if(last){
+  message(stamp());action(statusBar,'Actualizar',refresh);action(statusBar,'Cerrar sesión',()=>disconnect())
+ }else{
+  message('Resumen al abrir desde Sheets');
+  if(clientId)action(statusBar,'Conectar con Google',connect);
+  link(statusBar,'Volver a Sheets',sheet(panel,201226,'A2'))
+ }
+ nav.hidden=false;
+ for(const name of Object.keys(pages)){
+  const b=add(nav,'button',name);b.setAttribute('aria-pressed',String(name===selected));
+  b.onclick=()=>{selected=name;for(const x of nav.children)x.setAttribute('aria-pressed',String(x===b));body.replaceChildren();pages[name]()}
+ }
+ pages[selected]();for(const d of body.querySelectorAll('details'))d.open=open.includes(d.firstChild.textContent)
+}
+function landing(){
+ reset();nav.hidden=true;add(hero,'p','Consulta existencias, fichas y resultados del laboratorio con tu cuenta de Google.');
+ add(body,'h2','Acceso del equipo');
+ if(valid(panel)){
+  if(clientId){
+   action(body,'Conectar con Google',connect);
+   add(body,'p','Google solicita lectura de todas tus hojas. Esta web consulta solo el resumen de Zira cada minuto mientras la pestaña esté visible.')
+  }
+  link(body,'Abrir Web Zira en Sheets',sheet(panel,201226,'A2'));
+  action(body,'Olvidar panel',()=>{try{localStorage.removeItem('ziraLab.panel')}catch{}panel='';disconnect()})
+ }else{
+  add(body,'p','Abre el enlace del equipo o pega la dirección del panel de Google Sheets una vez en este navegador.');
+  const input=add(body,'input');input.placeholder='Enlace del panel de Google Sheets';input.setAttribute('aria-label',input.placeholder);
+  action(body,'Continuar',()=>{const id=input.value.trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/)?.[1];if(!valid(id))return message('Revisa el enlace de Google Sheets.');panel=id;try{localStorage.setItem('ziraLab.panel',panel)}catch{}landing()})
+ }
+ add(body,'p','También puedes entrar desde la pestaña Web Zira con «Abrir panel actualizado».')
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&access)refresh()});
+window.addEventListener('pagehide',()=>{if(access)disconnect()});
+if(usable())render();else landing();
+if(clientId){const sdk=add(document.head,'script');sdk.src='https://accounts.google.com/gsi/client';sdk.async=true}
 </script></html>
