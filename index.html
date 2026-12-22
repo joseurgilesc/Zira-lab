@@ -86,5 +86,31 @@ for(const name of Object.keys(pages)){
  b.onclick=()=>{selected=name;for(const other of nav.children)other.setAttribute('aria-pressed',String(other===b));render()}
 }
 render();
-// DATA
+if(!team){
+ const refresh=add(statusBar,'button','Actualizar');
+ let last='';
+ async function read(){
+  if(refresh.disabled)return;
+  refresh.disabled=true;
+  const abort=new AbortController(),limit=setTimeout(()=>abort.abort(),18000);
+  try{
+   const res=await fetch('https://docs.google.com/spreadsheets/d/e/2PACX-1vTJUGk_pD_wXdkBWoEE6tz4bBmB8MW_cXw6IgfurJ4vNbwOV9VrD8D8ERg6y04EnvWkIb4I8YfUH2TX/pub?gid=221226&single=true&output=csv',{credentials:'omit',cache:'no-store',signal:abort.signal});
+   if(!res.ok)throw Error();
+   const lines=(await res.text()).trim().split(/\r?\n/);
+   if(lines.shift()!=='Indicador,Total'||lines.length!==13)throw Error();
+   const next=Array(20).fill('Sin confirmar');
+   for(const [j,i] of [0,1,2,3,4,5,6,7,8,9,17,18,19].entries()){
+    const [key,value]=lines[j].split(',');
+    if(key!=='dato'+i||!(value==='-'||(i===19?/^\d\d\/\d{4}$/:/^\d+$/).test(value)))throw Error();
+    if(value!=='-')next[i]=value
+   }
+   if(v.join('|')!==next.join('|')){v=next;render()}
+   last=new Date().toLocaleTimeString('es-EC',{timeZone:'America/Guayaquil'});
+   notice.textContent='Consulta de Sheets · '+last+' · Ecuador';
+  }catch{notice.textContent=last?'Sin conexión · Última lectura '+last:'Copia del 22/12/2026 · No se pudo actualizar'}
+  finally{clearTimeout(limit);refresh.disabled=false}
+ }
+ refresh.onclick=read;read();setInterval(()=>{if(!document.hidden)read()},60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)read()})
+}
 </script></html>
