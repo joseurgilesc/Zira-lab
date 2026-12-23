@@ -36,6 +36,24 @@ header a:after{content:"↓"}#routes{display:grid;grid-template-columns:1fr 1fr;
 .process details details{margin-left:10px}.process .grid{gap:4px}.process .grid a{font-size:13px;padding:8px}
 #body{margin-top:25px;border-top:1px solid #ced9ca}
 @media(max-width:640px){#routes{grid-template-columns:1fr;gap:10px}.process{padding:12px}.process h3{margin-bottom:6px}header{padding:15px 0}#status p{min-width:0}}
+
+#avance{scroll-margin-top:15px}
+.stageLayout{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:start}
+.stageLayout .stage{width:100%;display:block;text-align:left;color:inherit;margin:0 0 8px;border:2px solid transparent;font-weight:400;min-height:110px}
+.stageLayout .stage[aria-expanded=true]{border-color:#257456;background:#f6fcef}
+.stageLayout .stage:hover{border-color:#82ac92}
+.stageLayout .stage .row{flex-wrap:nowrap}
+.stageLayout .stage strong{font:600 15px system-ui!important;white-space:nowrap}
+.stageLayout .stage .caption{display:block;font-size:13px;color:#506356}
+.track .s3{background:#718ac4}.track .s4{background:#c97b69}.track .s5{background:#bcc6bf}
+.stageInfo{background:#fff;border-radius:16px;padding:20px;overflow-wrap:anywhere}
+.stageInfo h3{margin:0 0 12px;font-size:20px}
+.stageInfo h4{margin:15px 0 3px;font-size:13px;color:#52675e}
+.stageInfo ul{margin:0;list-style:none;padding:0}
+.stageInfo li{padding:6px 0;border-bottom:1px solid #edf1ec;font-size:15px}
+.stageInfo a{margin-top:14px;padding:12px;background:#eaf4df}
+.stageInfo h4:before{content:"";display:inline-block;margin-right:7px;width:10px;height:10px;border-radius:50%;background:var(--dot)}
+@media(max-width:730px){.stageLayout{display:block}.stageInfo{margin:-4px 0 12px;padding:15px}.stageLayout .stage{min-height:94px}.stageLayout .stage .row{font-size:14px}}
 </style>
 <main><header><b>◒ &nbsp;zira lab</b><span>Laboratorio in vitro</span><a href="#procesos">Procesos y matrices</a></header>
 <section class="hero"><svg aria-hidden="true" viewBox="0 0 400 250" fill="none" stroke="#bde49b"><defs><g id="leaf"><path d="M0 0Q-44 -86 40 -165Q108 -47 0 0M0 0L40 -165M5 -20L-13 -65M10 -40L43 -61M15 -60L-9 -98M20 -80L55 -104M25 -100L10 -124M30 -120L50 -137"/></g></defs><circle cx="248" cy="139" r="124" opacity=".4"/><circle cx="248" cy="139" r="106" opacity=".4"/><g transform="translate(233 228)"><use href="#leaf" transform="rotate(-65)"/><use href="#leaf" transform="rotate(-13) scale(1.23)"/><use href="#leaf" transform="rotate(39)"/></g></svg>
@@ -59,18 +77,47 @@ if(!location.hash.startsWith('#z=')&&(location.hash.startsWith('#v=')||location.
 const statusBar=$('#status'),notice=add(statusBar,'p');notice.id='notice';
 const num=i=>Number.isInteger(v[i]),stages=['Establecimiento','Multiplicación','Enraizamiento','Aclimatación'];
 
+const smallScreen=matchMedia('(max-width:730px)');let activeStage=0, varieties=[];
 function progress(){
- add(body,'h2','Avance por etapa');
+ add(body,'h2','Avance por etapa').id='avance';
  if(!num(22)||!v[17]){add(body,'p','Aún no hay etapas registradas.');return}
- add(body,'p',v[42]+' de '+v[17]+' fichas tienen al menos una etapa validada. La validación del protocolo completo se registra aparte.');
+ add(body,'p',v[42]+' de '+v[17]+' fichas tienen al menos una etapa validada. La validación del protocolo completo se registra aparte. Pasa el cursor o toca una etapa para ver el detalle.');
+ const layout=add(body,'div','','stageLayout'),list=add(layout,'div'),panel=add(layout,'section','','stageInfo');
+ panel.id='detalleEtapa';panel.setAttribute('aria-live','polite');
+ const labels=['Validado','En validación','Sin iniciar','En investigación','Con dificultades','Sin estado'];
+ const buttons=[],mobile=smallScreen;
+ function show(j){
+  activeStage=j;
+  buttons.forEach((b,k)=>b.setAttribute('aria-expanded',String(j===k)));
+  if(mobile.matches)buttons[j].after(panel);else layout.append(panel);
+  panel.replaceChildren();
+  add(panel,'h3',stages[j]);
+  add(panel,'p',Math.round(100*v[22+j*5]/v[17])+' % de las fichas con esta etapa validada.');
+  const totals=v.slice(22+j*5,27+j*5);totals.push(v[17]-totals.reduce((a,b)=>a+b,0));
+  labels.forEach((label,k)=>{
+   if(!totals[k])return;
+   const heading=add(panel,'h4',label+' · '+totals[k]);
+   heading.style.setProperty('--dot',['#237054','#e6ac4c','#d4ded0','#718ac4','#c97b69','#bcc6bf'][k]);
+   const names=varieties.filter(x=>x.states[j]===k);
+   if(names.length){const ul=add(panel,'ul');names.forEach(x=>add(ul,'li',x.name))}
+  });
+  if(!varieties.length)link(panel,'Ver variedades y estados',sheet(ids[0],43,'A1:E'+Math.max(7,v[17]+1)));
+  link(panel,'Abrir columna de '+stages[j].toLowerCase(),sheet(ids[1],32,'DEFG'[j]+'1'))
+ }
  stages.forEach((name,j)=>{
-  const box=add(body,'div','','stage'),row=add(box,'div','','row'),a=22+j*5;
+  const box=add(list,'button','','stage'),row=add(box,'span','','row'),a=22+j*5;
+  buttons.push(box);box.setAttribute('aria-controls',panel.id);
   add(row,'b',name);add(row,'strong',v[a]+' de '+v[17]);
-  let bar=add(box,'div','','track');bar.setAttribute('aria-hidden','true');
-  const total=Math.min(100,v[17]);
-  for(let k=0;k<total;k++)add(bar,'i','',k<v[a]*total/v[17]?'done':k<(v[a]+v[a+1])*total/v[17]?'pendingReview':'');
-  add(box,'p',['validadas','en validación','sin iniciar','en investigación','con dificultades'].map((t,i)=>v[a+i]?v[a+i]+' '+(v[a+i]===1&&t==='validadas'?'validada':t):'').filter(Boolean).join(' · ')||'Sin etapa registrada')
- })
+  const bar=add(box,'span','','track');bar.setAttribute('aria-hidden','true');
+  const totals=v.slice(a,a+5);totals.push(v[17]-totals.reduce((x,y)=>x+y,0));
+  totals.forEach((count,k)=>{if(!count)return;const pieces=v[17]>40?1:count;for(let i=0;i<pieces;i++)add(bar,'i','',['done','pendingReview','s2','s3','s4','s5'][k]).style.flex=String(count/pieces)});
+  add(box,'span',totals.map((t,k)=>t?t+' '+['con etapa validada','en validación','sin iniciar','en investigación','con dificultades','sin estado'][k]:'').filter(Boolean).join(' · '),'caption');
+  box.onpointerenter=e=>{if(e.pointerType==='mouse'&&!mobile.matches&&activeStage!==j)show(j)};
+  box.onclick=()=>show(j);
+  box.onfocus=()=>{if(box.matches(':focus-visible'))show(j)}
+ });
+ mobile.onchange=()=>show(activeStage);
+ show(activeStage)
 }
 function stock(){
  const entries=[[0,'Plantas in vitro'],[3,'Frascos activos'],[4,'Explantes'],[5,'En aclimatación'],[6,'Comercializables'],[7,'Variedades activas']].filter(([i])=>num(i));
