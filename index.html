@@ -77,11 +77,11 @@ if(!location.hash.startsWith('#z=')&&(location.hash.startsWith('#v=')||location.
 const statusBar=$('#status'),notice=add(statusBar,'p');notice.id='notice';
 const num=i=>Number.isInteger(v[i]),stages=['Establecimiento','Multiplicación','Enraizamiento','Aclimatación'];
 
-const smallScreen=matchMedia('(max-width:730px)');let activeStage=0, varieties=[];
+const smallScreen=matchMedia('(max-width:730px)');let activeStage=0, varieties=[{"states":[0,0,2,2],"name":"Phalaenopsis"},{"states":[0,2,2,2],"name":"Anthurium andraeanum"},{"states":[0,2,2,2],"name":"Philodendron Princess Pink"},{"states":[0,1,2,2],"name":"Philodendron Silver Sword"},{"states":[2,2,2,2],"name":"Aglaonema"},{"states":[2,2,2,2],"name":"Singonio"}];
 function progress(){
  add(body,'h2','Avance por etapa').id='avance';
  if(!num(22)||!v[17]){add(body,'p','Aún no hay etapas registradas.');return}
- add(body,'p',v[42]+' de '+v[17]+' fichas tienen al menos una etapa validada. La validación del protocolo completo se registra aparte. Pasa el cursor o toca una etapa para ver el detalle.');
+ add(body,'p',v[42]+' de '+v[17]+' fichas tienen al menos una etapa validada. La validación del protocolo completo se registra aparte. Pasa el cursor o toca una etapa para ver las variedades.');
  const layout=add(body,'div','','stageLayout'),list=add(layout,'div'),panel=add(layout,'section','','stageInfo');
  panel.id='detalleEtapa';panel.setAttribute('aria-live','polite');
  const labels=['Validado','En validación','Sin iniciar','En investigación','Con dificultades','Sin estado'];
@@ -181,7 +181,15 @@ render();notice.textContent='Corte del 23/12/2026 · Consultando Sheets…';
    const aggregate=next.slice(22,42);
    if(aggregate.some(n=>!Number.isInteger(n))||next[42]>next[17]||next[18]>next[17]||
      (next[17]>0&&aggregate.every(n=>n===0))||
-     stages.some((s,j)=>aggregate.slice(j*5,j*5+5).reduce((a,b)=>a+b,0)>next[17]))throw Error();if(Number.isInteger(next[22]))next[43]=stages.reduce((n,_,j)=>n+next[22+j*5],0);if(v.join('|')!==next.join('|')){v=next;render()}
+     stages.some((s,j)=>aggregate.slice(j*5,j*5+5).reduce((a,b)=>a+b,0)>next[17]))throw Error();if(Number.isInteger(next[22]))next[43]=stages.reduce((n,_,j)=>n+next[22+j*5],0);const rows=[];
+   for(const line of lines.slice(36)){
+    const m=/^v([0-5]{4}),(.{1,100})$/.exec(line);
+    if(m&&m[2].trim())rows.push({states:Array.from(m[1],Number),name:m[2].trim()})
+   }
+   const consistent=rows.length===next[17]&&aggregate.every((n,i)=>rows.filter(r=>r.states[Math.floor(i/5)]===i%5).length===n);
+   if(!consistent&&rows.length)throw Error();
+   if(!rows.length&&next[17]&&v.join('|')===next.join('|')&&varieties.length)throw Error();
+   if(v.join('|')!==next.join('|')||JSON.stringify(rows)!==JSON.stringify(varieties)){v=next;varieties=rows;render()}
    last=new Date().toLocaleTimeString('es-EC',{timeZone:'America/Guayaquil'});
    notice.textContent='Consulta de Sheets · '+last+' · Ecuador';
   }catch{notice.textContent=last?'Última lectura completa '+last:'Corte del 23/12/2026 · Esperando datos completos'}
