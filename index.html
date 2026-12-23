@@ -17,6 +17,15 @@ button,a{color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decorati
 @media(max-width:370px){nav{display:grid;grid-template-columns:1fr 1fr}.hero .grid{grid-template-columns:1fr}.hero .grid>:first-child{grid-column:auto}}
 [hidden]{display:none!important}.action{background:#174637;color:white;padding:12px 18px;border-radius:14px;min-height:46px;border:0}.action:disabled{opacity:.6}#status{flex-wrap:wrap}#status p{min-width:190px}#status button{font-size:14px}button:focus-visible{outline:3px solid #c79131}#notice{color:#844728}
 .hero .grid article{justify-content:space-between}.pending{color:#61746d}.hero .pending{color:inherit}#status p{margin:10px 0}nav{margin-top:5px}#status button{white-space:nowrap}#status{flex-wrap:nowrap}nav button{font-size:clamp(12px,3.7vw,16px)}.row{gap:12px}#body article{border:1px solid #e3e8de}#body strong:not(.pending){font-size:34px}#body article span{font-weight:500}#notice{color:#526b5f}.hero strong:not(.pending){font:normal 42px Georgia}#body p{max-width:none} @media(max-width:450px){#status p{font-size:12px}.hero strong:not(.pending){font-size:34px}}
+
+nav{gap:18px;justify-content:start;flex-wrap:wrap;margin-top:0}nav button{padding:10px 0}header a{background:#174a3b;color:white;padding:11px 16px;font-size:14px}header a:after{color:#ddf8b4}header a:hover{background:#245f4f}
+.stage{padding:17px 20px;border-radius:16px;background:white;margin:10px 0}
+.track{display:flex;gap:4px;margin:10px 0}.track i{height:10px;background:#e3e8df;flex:1;border-radius:6px}.track .done{background:#237054}.track .pendingReview{background:#e6ac4c}
+.stage p{margin:4px 0;font-size:13px}.stage strong{font-size:16px}
+.hint{background:#edf0e5;padding:16px 18px;border-radius:14px}
+.hero strong:not(.pending){font-size:38px}.hero{padding:clamp(18px,3vw,32px)}.hero h1{font-size:clamp(32px,5vw,54px);margin-bottom:20px}
+@media(max-width:730px){nav{gap:6px 16px}nav button{font-size:14px}header span{display:none}header a{font-size:13px;padding:11px}.hero .grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero .grid>:first-child{grid-column:auto}.hero article{padding:11px 8px}.hero article span{font-size:12px}.hero strong:not(.pending){font-size:30px}.stage{padding:14px}.stage .row{flex-wrap:nowrap}.stage strong{font-size:14px}header b{font-size:19px}}
+@media(max-width:370px){nav{display:flex}.hero .grid{grid-template-columns:1fr 1fr}.hero .grid>:first-child{grid-column:span 2;flex-direction:row;align-items:center}header a{font-size:12px}}
 </style>
 <main><header><b>◒ &nbsp;zira lab</b><span>Laboratorio in vitro</span></header>
 <section class="hero"><svg aria-hidden="true" viewBox="0 0 400 250" fill="none" stroke="#bde49b"><defs><g id="leaf"><path d="M0 0Q-44 -86 40 -165Q108 -47 0 0M0 0L40 -165M5 -20L-13 -65M10 -40L43 -61M15 -60L-9 -98M20 -80L55 -104M25 -100L10 -124M30 -120L50 -137"/></g></defs><circle cx="248" cy="139" r="124" opacity=".4"/><circle cx="248" cy="139" r="106" opacity=".4"/><g transform="translate(233 228)"><use href="#leaf" transform="rotate(-65)"/><use href="#leaf" transform="rotate(-13) scale(1.23)"/><use href="#leaf" transform="rotate(39)"/></g></svg>
@@ -25,68 +34,86 @@ button,a{color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decorati
 <script>
 const $=s=>document.querySelector(s), add=(p,t,x='',c='')=>{const n=document.createElement(t);n.textContent=x;n.className=c;p.append(n);return n};
 const params=new URLSearchParams(location.hash.slice(1));
-let ids=(params.get('z')||'').split('.'),v=(params.get('v')||'').split('|');
-if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+let ids=(params.get('z')||'').split('.'),v=[];
 const valid=x=>/^[a-zA-Z0-9_-]{20,90}$/.test(x);
 const sheet=(id,g,r='')=>'https://docs.google.com/spreadsheets/d/'+id+'/edit?gid='+g+'#gid='+g+(r?'&range='+r:'');
 const link=(p,t,url)=>{let a=add(p,'a',t);a.href=url;a.rel='noopener noreferrer';a.target='_blank';return a};
 const body=$('#body'),hero=$('#top'),nav=$('nav');
 function cards(p,items){
  const grid=add(p,'div','','grid');
- for(const [i,t] of items){let el=add(grid,'article'),value=v[i]||'Sin confirmar';add(el,'span',t);add(el,'strong',value,value.length>9?'pending':'')}
+ for(const [i,t] of items){let el=add(grid,'article'),value=String(v[i]??'—');add(el,'span',t);add(el,'strong',value,value.length>9?'pending':'')}
 }
 function links(title,items){add(body,'h2',title);const grid=add(body,'div','','grid links');for(const [t,i,g,r] of items)link(grid,t,i===3?'https://drive.google.com/drive/folders/'+ids[3]:sheet(ids[i],g,r))}
+const team=ids.length===4&&ids.every(valid);
+if(params.has('v')||params.has('panel'))history.replaceState(null,'',location.pathname+(team?'#z='+ids.join('.'):''));
+const hub='1YAO0H8CaSnXG3iUkhdFnwp1E1YDccwgcdbo1jywFDFY';
+link($('header'),team?'Documentos del equipo':'Procesos y matrices',sheet(hub,201226,team?'A17:A23':'A2'));
+let selected=team?'Matrices':'Inicio';
+const statusBar=$('#status'),notice=add(statusBar,'p');notice.id='notice';
+const num=i=>Number.isInteger(v[i]),stages=['Establecimiento','Multiplicación','Enraizamiento','Aclimatación'];
+const sum=n=>stages.reduce((s,_,j)=>s+(v[22+5*j+n]||0),0);
+function progress(){
+ add(body,'h2','Avance por etapa');
+ if(!num(22)||!v[17]){add(body,'p','Aún no hay etapas registradas.');return}
+ add(body,'p',v[42]+' de '+v[17]+' fichas tienen al menos una etapa validada. La validación del protocolo completo se registra aparte.');
+ stages.forEach((name,j)=>{
+  const box=add(body,'div','','stage'),row=add(box,'div','','row'),a=22+j*5;
+  add(row,'b',name);add(row,'strong',v[a]+' de '+v[17]);
+  let bar=add(box,'div','','track');bar.setAttribute('aria-hidden','true');
+  const total=Math.min(100,v[17]);
+  for(let k=0;k<total;k++)add(bar,'i','',k<v[a]*total/v[17]?'done':k<(v[a]+v[a+1])*total/v[17]?'pendingReview':'');
+  add(box,'p',['validadas','en validación','sin iniciar','en investigación','con dificultades'].map((t,i)=>v[a+i]?v[a+i]+' '+t:'').filter(Boolean).join(' · ')||'Sin etapa registrada')
+ })
+}
+function stock(){
+ const entries=[[0,'Plantas in vitro'],[3,'Frascos activos'],[4,'Explantes'],[5,'En aclimatación'],[6,'Comercializables'],[7,'Variedades activas']].filter(([i])=>num(i));
+ add(body,'h2','Inventario actual');
+ if(entries.length)cards(body,entries);
+ if(!num(0))add(body,'p','Falta el conteo de plantas por lote en Existencias. Los registros históricos pueden incluir varias observaciones del mismo lote.','hint');
+ if(team)link(body,'Registrar existencias por lote',sheet(ids[1],31,'A2:L2'))
+}
 const pages={
-Inicio(){
- add(body,'h2','Existencias');cards(body,[[3,'Frascos activos'],[4,'Explantes'],[5,'En aclimatación'],[6,'Comercializables'],[7,'Variedades activas'],[2,'Protocolos en investigación']]);
- links('Registro rápido',[['Actualizar existencias',1,31],['Revisar protocolos',1,32],['Registrar resultados',1,33]]);
- add(body,'h2','Resultados · '+v[19]);cards(body,[[8,'Plantas terminadas'],[9,'Bajas'],[10,'Contaminación'],[11,'Viabilidad'],[12,'Multiplicación'],[13,'Supervivencia']])},
-Protocolos(){
- add(body,'h2','Estado de las fichas');cards(body,[[1,'Validados'],[2,'En investigación'],[18,'Por verificar']]);
- links('Seguimiento',[['Matriz de protocolos',1,32],['Etapas por variedad',0,43],['Historial de especies',1,0],['Guía de registro',1,34],['Evolución mensual',0,42],['Archivos del laboratorio',3]])},
-Ensayos(){
+ Inicio(){progress();stock()},
+ Protocolos(){
+  add(body,'h2','Estado global');cards(body,[[17,'Fichas registradas'],[18,'Por verificar'],[21,'Con documentación completa'],[1,'Protocolos validados']].filter(([i])=>num(i)));
+  if(v[18])add(body,'p','Para cerrar una ficha hay que revisar el código, la versión y el estado global.');
+  if(team)links('Registro',[['Matriz de protocolos',1,32],['Documentos por variedad',0,201226,'A17:A23'],['Historial',1,0]]);
+  progress()
+ },
+ Producción(){
+  stock();add(body,'h2','Producción mensual'+(v[19]?' · '+v[19]:''));
+  const a=[[8,'Plantas terminadas'],[9,'Bajas de plantas']].filter(([i])=>num(i));
+  if(a.length)cards(body,a);else add(body,'p','Pendiente de revisión del cierre mensual.');
+  if(team)links('Seguimiento',[['Resultados mensuales',1,33],['Evolución',0,42],['Historial',1,0]])
+ },
+ Matrices(){
+  links('Procesos y matrices',[['Existencias por lote',1,31],['Registro de protocolos',1,32],['Documentos por variedad',0,201226,'A17:A23'],['Historial de especies',1,0],['Resultados del mes',1,33],['Guía de registro',1,34]]);
+  links('Registros de ensayos',[['Vidrio',2,2,'A1:H16'],['Plástico',2,2,'A17:H32'],['Ensayo M',2,171226],['Ficha inicial',2,181226],['Agenda de controles',2,0],['Cierre y revisión',2,3]]);
+  links('Gestión',[['Próximos siete días',0,13],['Panel interno',0,0],['Carpeta del laboratorio',3]]);
+ },
+ Ensayos(){
  links('Registro de ensayos',[['Agenda de controles',2,0],['Ficha inicial FL-AUT',2,181226,'B2:B10'],['Origen y evidencias',2,1],['Vidrio',2,2,'A1:H16'],['Plástico',2,2,'A17:H32'],['Ensayo M',2,171226],['Validar cierre',2,3],['Resumen',2,261220]]);
  add(body,'h2','Abrir por fecha');
  ['18/12','21/12','23/12','04/01','07/01','08/01'].forEach((date,i)=>{const d=add(body,'details');add(d,'summary',date);let grid=add(d,'div','','grid links'),c='CDEFGH'[i],m='DEFGH'[i];link(grid,'Vidrio',sheet(ids[2],2,c+'2:'+c+'16'));link(grid,'Plástico',sheet(ids[2],2,c+'18:'+c+'32'));if(m)link(grid,'Ensayo M',sheet(ids[2],171226,m+'2:'+m+'31'))})},
 Agenda(){
- add(body,'h2','Actividad del equipo');cards(body,[[15,'Cumplimiento semanal'],[16,'Tareas vencidas'],[14,'Ensayos activos']]);links('Organización',[['Próximos siete días',0,13],['Tareas vencidas',0,7],['Avisos',0,14],['Equipo',0,1],['Insumos',0,2],['Equipos',0,3],['Panel completo',0,0],['Carpeta del laboratorio',3]])}
+ links('Organización',[['Próximos siete días',0,13],['Tareas vencidas',0,7],['Avisos',0,14],['Equipo',0,1],['Insumos',0,2],['Equipos',0,3],['Panel completo',0,0],['Carpeta del laboratorio',3]])}
 };
 
 
-const team=ids.length===4&&ids.every(valid)&&v.length===20;
-let selected='Inicio';
-const statusBar=$('#status'),notice=add(statusBar,'p','','');notice.id='notice';notice.setAttribute('role','status');
-if(!team){
- v=Array(20).fill('Sin confirmar');
- v[17]='6';v[18]='6';v[19]='12/2026';
- pages.Inicio=()=>{
-  add(body,'h2','Producción vegetal');
-  cards(body,[[3,'Frascos activos'],[4,'Explantes'],[7,'Variedades activas'],[5,'En aclimatación'],[6,'Comercializables'],[8,'Plantas terminadas en el mes']]);
-  add(body,'h2','Protocolos');cards(body,[[1,'Validados'],[2,'En investigación'],[18,'Por verificar']]);
-  add(body,'p','Cada ficha corresponde a una variedad registrada. «Sin confirmar» indica que todavía falta un conteo verificado.')
- };
- pages.Protocolos=()=>{
-  add(body,'h2','Estado de las fichas');cards(body,[[17,'Fichas registradas'],[1,'Protocolos validados'],[2,'En investigación'],[18,'Por verificar']]);
-  add(body,'p','El registro de una ficha es el primer paso. La validación del protocolo se contabiliza por separado.')
- };
- delete pages.Ensayos;delete pages.Agenda;
- pages.Producción=()=>{
-  add(body,'h2','Existencias actuales');cards(body,[[0,'Plantas in vitro'],[3,'Frascos activos'],[4,'Explantes'],[5,'En aclimatación'],[6,'Comercializables'],[7,'Variedades activas']]);
-  add(body,'h2','Resultados · '+v[19]);cards(body,[[8,'Plantas terminadas'],[9,'Bajas de plantas']])
- };
- notice.textContent='Corte del 22 de diciembre de 2026';
-}else notice.textContent='Vista del equipo · Resumen al abrir desde Sheets';
+
+if(!team){delete pages.Matrices;delete pages.Ensayos;delete pages.Agenda}
 function render(){
- hero.replaceChildren();cards(hero,[[0,'Plantas in vitro'],[17,'Fichas de protocolos'],[1,'Protocolos validados']]);
- body.replaceChildren();pages[selected]();
+ hero.replaceChildren();
+ const metrics=[[17,'Fichas de protocolos'],[43,'Etapas validadas'],num(0)?[0,'Plantas in vitro']:[20,'Registros históricos']];
+ if(num(17))cards(hero,metrics.filter(([i])=>num(i)));else add(hero,'p','Consultando el registro de producción…');
+ body.replaceChildren();pages[selected]()
 }
 nav.hidden=false;
 for(const name of Object.keys(pages)){
  const b=add(nav,'button',name);b.setAttribute('aria-pressed',String(selected===name));
  b.onclick=()=>{selected=name;for(const other of nav.children)other.setAttribute('aria-pressed',String(other===b));render()}
 }
-render();
-if(!team){
+if(team)render();else notice.textContent='Consultando Sheets…';
  const refresh=add(statusBar,'button','Actualizar');
  let last='';
  async function read(){
@@ -94,23 +121,22 @@ if(!team){
   refresh.disabled=true;
   const abort=new AbortController(),limit=setTimeout(()=>abort.abort(),18000);
   try{
-   const res=await fetch('https://docs.google.com/spreadsheets/d/e/2PACX-1vTJUGk_pD_wXdkBWoEE6tz4bBmB8MW_cXw6IgfurJ4vNbwOV9VrD8D8ERg6y04EnvWkIb4I8YfUH2TX/pub?gid=221226&single=true&output=csv',{credentials:'omit',cache:'no-store',signal:abort.signal});
+   const res=await fetch('https://docs.google.com/spreadsheets/d/e/2PACX-1vTJUGk_pD_wXdkBWoEE6tz4bBmB8MW_cXw6IgfurJ4vNbwOV9VrD8D8ERg6y04EnvWkIb4I8YfUH2TX/pub?gid=221226&single=true&output=csv&t='+Math.floor(Date.now()/60000),{credentials:'omit',cache:'no-store',signal:abort.signal});
    if(!res.ok)throw Error();
    const lines=(await res.text()).trim().split(/\r?\n/);
-   if(lines.shift()!=='Indicador,Total'||lines.length!==13)throw Error();
-   const next=Array(20).fill('Sin confirmar');
-   for(const [j,i] of [0,1,2,3,4,5,6,7,8,9,17,18,19].entries()){
-    const [key,value]=lines[j].split(',');
+   if(lines.shift()!=='Indicador,Total'||lines.length<13)throw Error();
+   const next=Array(44).fill(null);
+   for(const [j,i] of [0,1,2,3,4,5,6,7,8,9,17,18,19,...Array.from({length:23},(_,i)=>20+i)].entries()){
+    if(!lines[j])break;const [key,value]=lines[j].split(',');
     if(key!=='dato'+i||!(value==='-'||(i===19?/^\d\d\/\d{4}$/:/^\d+$/).test(value)))throw Error();
-    if(value!=='-')next[i]=value
+    if(value!=='-')next[i]=i===19?value:Number(value)
    }
-   if(v.join('|')!==next.join('|')){v=next;render()}
+   if(!Number.isInteger(next[17]))throw Error();if(Number.isInteger(next[22]))next[43]=stages.reduce((n,_,j)=>n+next[22+j*5],0);if(v.join('|')!==next.join('|')){v=next;if(selected==='Ensayos'||selected==='Agenda'||selected==='Matrices'){const oldBody=[...body.children];render();body.replaceChildren(...oldBody)}else render()}
    last=new Date().toLocaleTimeString('es-EC',{timeZone:'America/Guayaquil'});
    notice.textContent='Consulta de Sheets · '+last+' · Ecuador';
-  }catch{notice.textContent=last?'Sin conexión · Última lectura '+last:'Copia del 22/12/2026 · No se pudo actualizar'}
+  }catch{notice.textContent=last?'Sin conexión · Última lectura '+last:'No se pudo leer Sheets. Pulsa Actualizar.'}
   finally{clearTimeout(limit);refresh.disabled=false}
  }
  refresh.onclick=read;read();setInterval(()=>{if(!document.hidden)read()},60000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)read()})
-}
 </script></html>
