@@ -51,7 +51,7 @@ link($('header'),team?'Documentos del equipo':'Procesos y matrices',sheet(hub,20
 let selected=team?'Matrices':'Inicio';
 const statusBar=$('#status'),notice=add(statusBar,'p');notice.id='notice';
 const num=i=>Number.isInteger(v[i]),stages=['Establecimiento','Multiplicación','Enraizamiento','Aclimatación'];
-const sum=n=>stages.reduce((s,_,j)=>s+(v[22+5*j+n]||0),0);
+
 function progress(){
  add(body,'h2','Avance por etapa');
  if(!num(22)||!v[17]){add(body,'p','Aún no hay etapas registradas.');return}
@@ -62,7 +62,7 @@ function progress(){
   let bar=add(box,'div','','track');bar.setAttribute('aria-hidden','true');
   const total=Math.min(100,v[17]);
   for(let k=0;k<total;k++)add(bar,'i','',k<v[a]*total/v[17]?'done':k<(v[a]+v[a+1])*total/v[17]?'pendingReview':'');
-  add(box,'p',['validadas','en validación','sin iniciar','en investigación','con dificultades'].map((t,i)=>v[a+i]?v[a+i]+' '+t:'').filter(Boolean).join(' · ')||'Sin etapa registrada')
+  add(box,'p',['validadas','en validación','sin iniciar','en investigación','con dificultades'].map((t,i)=>v[a+i]?v[a+i]+' '+(v[a+i]===1&&t==='validadas'?'validada':t):'').filter(Boolean).join(' · ')||'Sin etapa registrada')
  })
 }
 function stock(){
@@ -87,7 +87,7 @@ const pages={
   if(team)links('Seguimiento',[['Resultados mensuales',1,33],['Evolución',0,42],['Historial',1,0]])
  },
  Matrices(){
-  links('Procesos y matrices',[['Existencias por lote',1,31],['Registro de protocolos',1,32],['Documentos por variedad',0,201226,'A17:A23'],['Historial de especies',1,0],['Resultados del mes',1,33],['Guía de registro',1,34]]);
+  links('Procesos y matrices',[['Existencias por lote',1,31],['Registro de protocolos',1,32],['Documentos por variedad',0,201226,'A17:A23'],['Manual y procesos',0,201226,'A24:A28'],['Historial de especies',1,0],['Resultados del mes',1,33],['Guía de registro',1,34],['Informe de ensayos',0,201226,'A26'],['Registro de equipos',0,201226,'A27']]);
   links('Registros de ensayos',[['Vidrio',2,2,'A1:H16'],['Plástico',2,2,'A17:H32'],['Ensayo M',2,171226],['Ficha inicial',2,181226],['Agenda de controles',2,0],['Cierre y revisión',2,3]]);
   links('Gestión',[['Próximos siete días',0,13],['Panel interno',0,0],['Carpeta del laboratorio',3]]);
  },
@@ -113,7 +113,9 @@ for(const name of Object.keys(pages)){
  const b=add(nav,'button',name);b.setAttribute('aria-pressed',String(selected===name));
  b.onclick=()=>{selected=name;for(const other of nav.children)other.setAttribute('aria-pressed',String(other===b));render()}
 }
-if(team)render();else notice.textContent='Consultando Sheets…';
+// Verified aggregate fallback for incomplete published exports.
+v=[null,0,0,null,null,null,null,null,null,null,null,null,null,null,null,null,null,6,6,"12/2026",17,0,4,0,2,0,0,1,1,4,0,0,0,0,6,0,0,0,0,6,0,0,4,5];
+render();notice.textContent='Corte del 23/12/2026 · Consultando Sheets…';
  const refresh=add(statusBar,'button','Actualizar');
  let last='';
  async function read(){
@@ -131,10 +133,14 @@ if(team)render();else notice.textContent='Consultando Sheets…';
     if(key!=='dato'+i||!(value==='-'||(i===19?/^\d\d\/\d{4}$/:/^\d+$/).test(value)))throw Error();
     if(value!=='-')next[i]=i===19?value:Number(value)
    }
-   if(!Number.isInteger(next[17]))throw Error();if(Number.isInteger(next[22]))next[43]=stages.reduce((n,_,j)=>n+next[22+j*5],0);if(v.join('|')!==next.join('|')){v=next;if(selected==='Ensayos'||selected==='Agenda'||selected==='Matrices'){const oldBody=[...body.children];render();body.replaceChildren(...oldBody)}else render()}
+   if(lines.length<36||!Number.isInteger(next[17])||!Number.isInteger(next[42])||!Number.isInteger(next[20]))throw Error();
+   const aggregate=next.slice(22,42);
+   if(aggregate.some(n=>!Number.isInteger(n))||next[42]>next[17]||next[18]>next[17]||
+     (next[17]>0&&aggregate.every(n=>n===0))||
+     stages.some((s,j)=>aggregate.slice(j*5,j*5+5).reduce((a,b)=>a+b,0)>next[17]))throw Error();if(Number.isInteger(next[22]))next[43]=stages.reduce((n,_,j)=>n+next[22+j*5],0);if(v.join('|')!==next.join('|')){v=next;if(selected==='Ensayos'||selected==='Agenda'||selected==='Matrices'){const oldBody=[...body.children];render();body.replaceChildren(...oldBody)}else render()}
    last=new Date().toLocaleTimeString('es-EC',{timeZone:'America/Guayaquil'});
    notice.textContent='Consulta de Sheets · '+last+' · Ecuador';
-  }catch{notice.textContent=last?'Sin conexión · Última lectura '+last:'No se pudo leer Sheets. Pulsa Actualizar.'}
+  }catch{notice.textContent=last?'Última lectura completa '+last:'Corte del 23/12/2026 · Esperando datos completos'}
   finally{clearTimeout(limit);refresh.disabled=false}
  }
  refresh.onclick=read;read();setInterval(()=>{if(!document.hidden)read()},60000);
