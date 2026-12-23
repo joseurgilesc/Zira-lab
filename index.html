@@ -183,12 +183,17 @@ render();notice.textContent='Corte del 23/12/2026 · Consultando Sheets…';
      (next[17]>0&&aggregate.every(n=>n===0))||
      stages.some((s,j)=>aggregate.slice(j*5,j*5+5).reduce((a,b)=>a+b,0)>next[17]))throw Error();if(Number.isInteger(next[22]))next[43]=stages.reduce((n,_,j)=>n+next[22+j*5],0);const rows=[];
    for(const line of lines.slice(36)){
-    const m=/^v([0-5]{4}),(.{1,100})$/.exec(line);
-    if(m&&m[2].trim())rows.push({states:Array.from(m[1],Number),name:m[2].trim()})
+    const m=/^"?v([0-5]{4})"?,([^,]{1,102})$/.exec(line.trim());
+    if(m&&m[2].trim())rows.push({states:Array.from(m[1],Number),name:m[2].replace(/^"|"$/g,'').trim()})
    }
    const consistent=rows.length===next[17]&&aggregate.every((n,i)=>rows.filter(r=>r.states[Math.floor(i/5)]===i%5).length===n);
-   if(!consistent&&rows.length)throw Error();
-   if(!rows.length&&next[17]&&v.join('|')===next.join('|')&&varieties.length)throw Error();
+   if(!consistent){
+    const sameStages=v[17]===next[17]&&aggregate.every((count,i)=>count===v[22+i]);
+    v=next;if(!sameStages)varieties=[];
+    render();
+    notice.textContent='Totales de Sheets · '+(varieties.length?(last?'Último detalle recibido a las '+last:'Variedades al 23/12/2026'):'Detalle en actualización');
+    return
+   }
    if(v.join('|')!==next.join('|')||JSON.stringify(rows)!==JSON.stringify(varieties)){v=next;varieties=rows;render()}
    last=new Date().toLocaleTimeString('es-EC',{timeZone:'America/Guayaquil'});
    notice.textContent='Consulta de Sheets · '+last+' · Ecuador';
